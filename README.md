@@ -9,5 +9,5 @@ The `approval-gate` workflow targets an environment with a one-minute wait
 timer. The RunsOn Stage pipeline dispatches it and verifies the real GitHub
 `waiting` to `queued` transition before a runner starts.
 
-The workflow runs only for an authenticated `repository_dispatch`. It does not
+The workflow runs only for an authenticated `workflow_dispatch`. It does not
 run for pull requests or pushes.

@@ -1,10 +1,17 @@
 name: E2E / Approval Gate
-run-name: E2E / Approval Gate (${{ github.event.client_payload.marker }})
+run-name: E2E / Approval Gate (${{ inputs.marker }})
 
 on:
-  repository_dispatch:
-    types:
-      - approval-gate
+  workflow_dispatch:
+    inputs:
+      stack_env:
+        description: RunsOn environment label to test
+        required: true
+        type: string
+      marker:
+        description: Unique controller marker
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -13,12 +20,12 @@ jobs:
   approval-gate:
     environment:
       name: approval-gate
-    runs-on: runs-on=${{ github.run_id }}/runner=1cpu-linux-x64/env=${{ github.event.client_payload.stack_env }}
+    runs-on: runs-on=${{ github.run_id }}/runner=1cpu-linux-x64/env=${{ inputs.stack_env }}
     timeout-minutes: 10
     steps:
       - name: Verify RunsOn runner
         env:
-          DISPATCH_MARKER: ${{ github.event.client_payload.marker }}
+          DISPATCH_MARKER: ${{ inputs.marker }}
         run: |
           set -euo pipefail
 
