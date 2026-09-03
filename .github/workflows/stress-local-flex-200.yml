@@ -1,0 +1,40 @@
+name: Stress / Local Flex / 200 jobs
+
+on:
+  push:
+    branches:
+      - auto/stress-local-flex-200-20260903
+    paths:
+      - .github/workflows/stress-local-flex-200.yml
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    name: Flex ${{ strategy.job-index }}
+    strategy:
+      fail-fast: false
+      max-parallel: 200
+      matrix:
+        batch: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        slot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    runs-on:
+      - runs-on=${{ github.run_id }}/runner=2cpu-linux-x64/family=c7a.large/env=dev/sticky=10gb
+      - flex-job-${{ strategy.job-index }}
+    timeout-minutes: 15
+    steps:
+      - name: Require sticky disk
+        uses: runs-on/action@v2
+        with:
+          sticky_cache: custom,path=.runs-on-stress-cache
+          sticky_wait_timeout: 5m
+
+      - name: Hold runner for concurrent overlap
+        env:
+          BATCH: ${{ matrix.batch }}
+          SLOT: ${{ matrix.slot }}
+        run: |
+          set -euo pipefail
+          echo "batch=${BATCH} slot=${SLOT} instance=${RUNS_ON_INSTANCE_ID:-unknown}"
+          sleep 10
