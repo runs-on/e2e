@@ -2,17 +2,17 @@ name: Issue 593 (v3)
 run-name: Issue 593 (v3, ${{ github.sha }})
 
 # runs-on/runs-on#593: jobs of an environment must start as soon as its rules
-# let them go, not when GitHub's job status catches up. Three shapes against
-# the v3 Flex Stage stack (runs-on-flex-stage-v3):
-# - ungated: a matrix in an environment without reviewers, wait timer or
-#   custom rule (GitHub creates it on first use): launched at once.
-# - gated: a matrix in approval-gate (one-minute wait timer): launched once
-#   each job's deployment is queued, never before.
-# - no-deployment: approval-gate with deployment: false (no deployment
-#   object): launched at once, runs once the timer ends.
-# Each shape has a label of its own, so that no runner takes another
-# shape's job. Each job prints its instance and boot time; the timings are read from the
-# jobs API, the deployments API and the stack's logs.
+# let them go, not when GitHub's job status or the run's pending deployments
+# catch up. Three shapes against the v3 Stage stack (env=flex-stage-v3):
+# - branch-policy: 45 jobs in an environment whose only rule is a deployment
+#   branch policy (the issue's shape): launched at once.
+# - timer: 20 jobs in an environment with a one-minute wait timer: launched
+#   once each job's deployment is queued, never before.
+# - no-deployment: the timer environment with deployment: false (no
+#   deployment object): launched at once, runs once the timer ends.
+# Each shape has a label of its own, so that no runner takes another shape's
+# job. Each job prints its instance and boot time; the timings are read from
+# the jobs API, the deployments API and the stack's logs.
 on:
   push:
     branches: [claude/project-thread-fp2jlm]
@@ -22,27 +22,29 @@ permissions:
   contents: read
 
 jobs:
-  ungated:
+  branch-policy:
     strategy:
+      fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
-    environment: issue-593-ungated
-    runs-on: runs-on=${{ github.run_id }}-ungated/runner=1cpu-linux-x64/env=flex-stage-v3
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]
+    environment: issue-593-branch-policy
+    runs-on: runs-on=${{ github.run_id }}-branch-policy/runner=1cpu-linux-x64/env=flex-stage-v3
     timeout-minutes: 15
     steps:
-      - run: echo "PROOF ungated ${{ matrix.n }} instance=${RUNS_ON_INSTANCE_ID} booted=$(date -u -d "$(uptime -s)" +%FT%TZ) now=$(date -u +%FT%TZ)"
-  gated:
+      - run: echo "PROOF branch-policy ${{ matrix.n }} instance=${RUNS_ON_INSTANCE_ID} booted=$(date -u -d "$(uptime -s)" +%FT%TZ) now=$(date -u +%FT%TZ)"
+  timer:
     strategy:
+      fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
-    environment: approval-gate
-    runs-on: runs-on=${{ github.run_id }}-gated/runner=1cpu-linux-x64/env=flex-stage-v3
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    environment: issue-593-timer
+    runs-on: runs-on=${{ github.run_id }}-timer/runner=1cpu-linux-x64/env=flex-stage-v3
     timeout-minutes: 15
     steps:
-      - run: echo "PROOF gated ${{ matrix.n }} instance=${RUNS_ON_INSTANCE_ID} booted=$(date -u -d "$(uptime -s)" +%FT%TZ) now=$(date -u +%FT%TZ)"
+      - run: echo "PROOF timer ${{ matrix.n }} instance=${RUNS_ON_INSTANCE_ID} booted=$(date -u -d "$(uptime -s)" +%FT%TZ) now=$(date -u +%FT%TZ)"
   no-deployment:
     environment:
-      name: approval-gate
+      name: issue-593-timer
       deployment: false
     runs-on: runs-on=${{ github.run_id }}-no-deployment/runner=1cpu-linux-x64/env=flex-stage-v3
     timeout-minutes: 15
